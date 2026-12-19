@@ -1,4 +1,4 @@
-# Little Architect v1.5
+# Little Architect v2.0
 
 Free Build is an offline construction playground. Serve this directory over HTTPS or localhost. No backend, accounts or analytics. Uses Matter.js 0.20.0 (see Matter-LICENSE.txt).
 
@@ -13,7 +13,7 @@ Each placement saves progress locally. Return through Projects or the menu to re
 
 ## Challenge Yourself
 
-Pick any of 15 challenges from the menu. Use all pieces shown in the tray. Tap Hint for help and Test to check the design under gravity. A piece shifting more than five world units from its starting position fails the stability check. Each small grid interval is 20 units. The challenge list tracks drafts, completed goals and six badges on this device.
+Pick any of 21 challenges from the menu. Use all pieces shown in the tray. Tap Hint for help and Test to check the design under gravity. A piece shifting more than five world units from its starting position fails the stability check. Each small grid interval is 20 units. The challenge list tracks drafts, completed goals and seven badges on this device.
 
 Touch dragging lifts the preview above your finger. Follow the dotted line and release when the preview is in position. Guided projects also support tapping a piece and then its outline.
 
@@ -36,3 +36,13 @@ Refresh checks the public GitHub main commit, downloads the app files from the d
 Open Learning Center to compare two settings in each of ten mini experiments. Run both, answer Archie's question and collect discoveries. These simplified illustrations are independent of your construction. Progress stays on your device.
 
 Export project downloads the current build as an editable .little-architect.json file. You can also export saved projects from My Creations. Import project validates a file and adds a new gallery copy without overwriting your draft. Transfer includes geometry, materials and joints, excluding achievements and personal progress. Limits are 1,000 pieces, 3,000 connections, 2 MB and coordinates up to 100,000 units from the origin.
+
+## A World of Possibilities
+
+Choose a starter from the menu, then tap Test. There are two vehicles, two marble runs, two drawbridges, a paddle mill, a cargo lift, a seesaw and a slide. The controls change with the mechanisms in your build. Return to Build to reset. Change scenery selects Meadow, Harbor, City, Alpine or Space without changing gravity.
+
+Select a piece and choose Join → Motion & ramps. Pin pieces to hold them up. Angle a beam and pin it to build a ramp. A powered wheel can still hinge to a vehicle. Other motors are mounted in place and must be disconnected from ordinary joints first. Drawbridges turn around the selected end. A moving platform needs space above it.
+
+Share project opens the device share sheet when file sharing is supported, otherwise it downloads an editable project to send. Friends can import it through the menu. Version 2 files include motion settings and scenery. The importer also accepts v1.5 files. No accounts or public uploads are involved.
+
+Six new architecture challenges follow Cloud Castle. Solve all six to earn City planner. Existing badges and progress are preserved.

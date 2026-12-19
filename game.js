@@ -114,9 +114,11 @@ function paint(c, p, active = false) {
   c.restore();
 }
 function draw() {
+  const theme = project.theme || "Meadow",
+    palette = themes[theme];
   let bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#bcE8ff");
-  bg.addColorStop(1, "#fff8dd");
+  bg.addColorStop(0, palette[0]);
+  bg.addColorStop(1, palette[1]);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
   function oval(x, y, w, h, color) {
@@ -135,12 +137,14 @@ function draw() {
         i ? 12 : 21,
         "#ffffffd9",
       );
-  oval(0, ground + 15, W * 0.63, 105, "#bfe4bd");
-  oval(W, ground + 20, W * 0.69, 92, "#99d9b5");
-  ctx.fillStyle = "#ebc18a";
+  oval(0, ground + 15, W * 0.63, 105, palette[2]);
+  oval(W, ground + 20, W * 0.69, 92, palette[3]);
+  ctx.fillStyle = palette[4];
   ctx.fillRect(0, ground, W, H);
-  ctx.fillStyle = "#56b48a";
+  ctx.fillStyle = palette[5];
   ctx.fillRect(0, ground, W, 9);
+  scenery(theme, palette);
+  road();
   if (grid && !engine) {
     ctx.fillStyle = "#23527642";
     let step = z * 20;
@@ -171,6 +175,7 @@ function draw() {
     } else if (!ghost || i !== drag?.index) paint(ctx, p, i === selected);
   });
   drawLinks(ctx, !!engine);
+  mountDetails();
   if (lab) effects();
   if (lesson) outline();
   if (ghost && drag?.touch) {
@@ -245,6 +250,7 @@ function ui(message) {
   taskUI(message);
   labUI();
   constructionUI();
+  motorBar();
   const portrait = $("hint").firstElementChild;
   const mood = engine
     ? "surprised"
@@ -557,6 +563,7 @@ function tick(time) {
   if (lab) return labTick(time);
   if (time - last >= 15) {
     Engine.update(engine, 1000 / 60);
+    followDrive();
     if (challenge >= 0 && ++ticks >= 150) return checkGoal();
     last = time;
     draw();
@@ -569,7 +576,9 @@ function stop() {
     ({ cx, z, ground } = lab.view);
     lab = null;
   }
+  const tracked = engine?.motor && parts().some((p) => p.motion === "Drive");
   engine = null;
+  if (tracked) fit();
   paused = false;
   selected = -1;
   ui();
@@ -739,6 +748,7 @@ function save() {
     let p = {
       name: input.value.trim() || "My build",
       parts: parts(),
+      theme: project.theme,
       id: id || Date.now(),
     };
     if (await store("put", p)) {
@@ -771,6 +781,7 @@ async function gallery() {
     row.append(img, name);
     panel.append(row);
     button("Open", () => replace(p), row);
+    button("Share", () => exportBuild(p, true), row);
     button("Export", () => exportBuild(p), row);
     button(
       "Duplicate",
@@ -806,7 +817,10 @@ function menu() {
   if (challenge >= 0) return challenges();
   if (lesson) return library();
   dialog("Little Architect");
-  panel.append("Free Build  ·  v1.5");
+  panel.append("Free Build  ·  v2.0");
+  button("A World of Possibilities", worlds).className = "primary";
+  button("Change scenery", chooseTheme);
+  button("Share project", () => exportBuild(project, true));
   button("Learning Center", center);
   button("Import project", importBuild);
   button("Export project", () => exportBuild(project));
@@ -856,6 +870,7 @@ function welcome() {
   p.textContent =
     "Tap Test to turn on gravity. Tap Build to get all your pieces back.";
   panel.append(p);
+  button("Explore worlds", worlds);
   button("Let’s build", () => modal.close()).className = "primary";
   button("Learning Center", center);
   button("Challenge Yourself", challenges);

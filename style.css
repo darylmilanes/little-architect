@@ -479,3 +479,16 @@ input[type="file"] {
     overflow-wrap: anywhere;
   }
 }
+#motors {
+  flex-wrap: wrap;
+}
+#motors button {
+  font-size: 14px;
+  padding: 5px 8px;
+  max-width: 145px;
+  flex: auto;
+}
+.topic small {
+  white-space: normal;
+  margin-top: 3px;
+}

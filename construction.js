@@ -45,6 +45,8 @@ function wheel(c) {
 function workshop() {
   dialog("Construction");
   const p = parts()[selected];
+  if (p) button("Motion & ramps", () => motionOptions(p)).className = "primary";
+  else button("Explore worlds", worlds);
   if (!p || p.t !== 6) {
     panel.append(
       p ? "Change this piece’s material" : "Material for new pieces",
@@ -122,6 +124,8 @@ function connect(j) {
     kind = joining;
   joining = null;
   if (j < 0 || j === i) return ui("Connection canceled.");
+  if (mounted(parts()[i]) || mounted(parts()[j]))
+    return ui("Switch pinned pieces to Free motion before joining.");
   let next = clone(parts());
   for (let [a, b] of [
     [i, j],
@@ -157,6 +161,7 @@ function constructionUI() {
 // Project joint errors after contact resolution. Include the lever arm in
 // the effective mass so long beams cannot amplify a small anchor error.
 function assemble() {
+  power(engine);
   const links = edges();
   if (!links.length) return;
   const V = Matter.Vector,

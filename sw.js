@@ -1,8 +1,9 @@
-const key = "little-architect-1.5";
+const key = "little-architect-2.0";
 const assets = [
   "index.html",
   "style.css",
   "game.js",
+  "worlds.js",
   "discover.js",
   "projects.js",
   "archie.webp",
@@ -30,7 +31,7 @@ self.oninstall = (e) =>
   );
 self.onactivate = (e) =>
   e.waitUntil(
-    Promise.all([self.clients.claim(), caches.delete("little-architect-1.4")]),
+    Promise.all([self.clients.claim(), caches.delete("little-architect-1.5")]),
   );
 self.onfetch = (e) => {
   const url = new URL(e.request.url);

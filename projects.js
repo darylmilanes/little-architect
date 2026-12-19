@@ -5,7 +5,7 @@ function portable(data) {
   };
   check(
     data?.app === "Little Architect" &&
-      data.version === 1 &&
+      [1, 2].includes(data.version) &&
       typeof data.name === "string" &&
       Array.isArray(data.parts),
   );
@@ -22,6 +22,10 @@ function portable(data) {
         ),
     );
     let q = { t: p.t, x: p.x, y: p.y, a: p.a };
+    if (p.motion !== undefined) {
+      check(data.version === 2 && validMode(p.t, p.motion));
+      q.motion = p.motion;
+    }
     if (p.mat !== undefined) {
       check(typeof p.mat === "string" && Object.hasOwn(materials, p.mat));
       q.mat = p.mat;
@@ -45,16 +49,22 @@ function portable(data) {
     }
     return q;
   });
+  for (const p of items)
+    for (const e of p.links || []) check(!mounted(p) && !mounted(items[e.j]));
+  if (data.theme !== undefined)
+    check(typeof data.theme === "string" && Object.hasOwn(themes, data.theme));
   return {
+    theme: data.theme,
     name: data.name.trim().slice(0, 100) || "Imported build",
     parts: items,
   };
 }
-function exportBuild(p) {
+async function exportBuild(p, share = false) {
   try {
     let data = {
       app: "Little Architect",
-      version: 1,
+      version: 2,
+      theme: p.theme,
       name: p.name,
       parts: p.parts,
     };
@@ -63,12 +73,27 @@ function exportBuild(p) {
     a.download =
       (p.name.replace(/[^a-zA-Z0-9_-]+/g, "-") || "build") +
       ".little-architect.json";
-    a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(data)], { type: "application/json" }),
-    );
+    const file = new File([JSON.stringify(data)], a.download, {
+      type: "application/json",
+    });
+    if (share && navigator.share && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: p.name });
+        return;
+      } catch (e) {
+        if (e.name === "AbortError") return;
+      }
+    }
+    a.href = URL.createObjectURL(file);
     document.body.append(a);
     a.click();
     a.remove();
+    if (share) {
+      dialog("Share your build");
+      panel.append(
+        "Send the downloaded project file to a friend. They can open Menu → Import project in Little Architect. Only your build and its name are included.",
+      );
+    }
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   } catch (e) {
     dialog("Cannot export");

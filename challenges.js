@@ -106,6 +106,48 @@ const missions = [
     "Stack a brick, pillar, beam, pillar, brick and roof. Keep their centers aligned.",
     (s) => s.high(320) && s.on(3, 4) && s.roofTop(),
   ],
+  [
+    "Courtyard Gate",
+    "Give two brick footings a pillar each. Span them with a beam and leave a doorway.",
+    [4, 4, 1, 1, 2],
+    "Put two bricks side by side and a pillar centered on each.",
+    (s) => s.on(1, 4, 1, 2) && s.bridge(1) && s.high(140),
+  ],
+  [
+    "Rooftop Studio",
+    "Make two block walls on a brick floor. Add a flat beam and a roof.",
+    [4, 0, 0, 2, 3],
+    "Place two blocks side by side on one flat brick.",
+    (s) => s.on(0, 4, 1, 2) && s.on(2, 0, 2) && s.on(3, 2) && s.high(160),
+  ],
+  [
+    "Twin Lighthouses",
+    "Build two separate towers. Each needs a brick, an upright pillar and a roof.",
+    [4, 4, 1, 1, 3, 3],
+    "Leave a gap between two brick bases. Center each tower on its base.",
+    (s) => s.twinBases() && s.on(1, 4, 1, 2) && s.on(3, 1, 1, 2) && s.high(180),
+  ],
+  [
+    "Water Tower",
+    "Hold a ball on a beam above two upright pillars standing on another beam.",
+    [2, 1, 1, 2, 5],
+    "Use a wide bottom beam. Place pillars under the ends of the upper beam.",
+    (s) => s.on(1, 2, 1, 2) && s.on(2, 1, 2) && s.on(5, 2) && s.high(160),
+  ],
+  [
+    "Clock Tower",
+    "Build a brick, two upright pillars, a beam, a block and a roof in that order.",
+    [4, 1, 1, 2, 0, 3],
+    "Stack the pillars end to end. Keep the clock block centered.",
+    (s) => s.chain(4, 1, 1, 2, 0, 3) && s.high(320),
+  ],
+  [
+    "Grand Pavilion",
+    "Stack two open pillar bridges with a roof on top.",
+    [1, 1, 2, 1, 1, 2, 3],
+    "Start with Double Deck. Space each pair of pillars one block apart.",
+    (s) => s.openFloors() && s.on(3, 2) && s.high(260),
+  ],
 ];
 function structure(bodies, kit) {
   const items = bodies.map((b, i) => ({
@@ -139,6 +181,27 @@ function structure(bodies, kit) {
         null,
       ).length > 0;
   return {
+    twinBases: () => {
+      let a = row(type(4));
+      return (
+        a.length === 2 &&
+        a[0].bottom > -2 &&
+        a[1].bottom > -2 &&
+        a[1].left - a[0].right > 3 &&
+        a.every((b) =>
+          type(1).some(
+            (p) =>
+              below(p, 4).includes(b) &&
+              type(3).some((r) => below(r, 1).includes(p)),
+          ),
+        )
+      );
+    },
+    openFloors: () =>
+      type(2).filter((p) => {
+        const a = row(below(p, 1));
+        return a.length === 2 && a[1].left - a[0].right >= 38;
+      }).length === 2,
     roofTop: () => type(3).some((p) => items.every((q) => q.top >= p.top)),
     high: (h) => items.some((p) => -p.top >= h - 3),
     on: (a, b, n = 1, count = 1) =>
@@ -219,7 +282,16 @@ function badges() {
     ["Balance pro", wins[9] && wins[10], "Finish both ball challenges"],
     ["Halfway up", n >= 8, "Solve eight challenges"],
     ["Sky builder", wins[14], "Finish Cloud Castle"],
-    ["Master architect", n === 15, "Solve all fifteen"],
+    [
+      "City planner",
+      wins.slice(15).every(Boolean),
+      "Solve all six new architecture challenges",
+    ],
+    [
+      "Master architect",
+      wins.slice(0, 15).every(Boolean),
+      "Solve the first fifteen",
+    ],
   ];
 }
 function awards() {
@@ -238,7 +310,9 @@ function challenges() {
   let n = missions.filter((_, i) => results[i]?.won).length;
   panel.append(
     n +
-      " of 15 complete" +
+      " of " +
+      missions.length +
+      " complete" +
       (localOK ? " · Saved on this device" : " · Session only"),
   );
   if (challenge >= 0 && parts().length)
@@ -253,7 +327,10 @@ function challenges() {
       });
     });
   button(
-    "Achievements · " + badges().filter((b) => b[1]).length + "/6",
+    "Achievements · " +
+      badges().filter((b) => b[1]).length +
+      "/" +
+      badges().length,
     awards,
   ).className = "primary";
   missions.forEach(([name, , kit], i) =>
