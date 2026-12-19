@@ -38,6 +38,7 @@
         ><button id="remove">Delete</button>
       </div>
       <div id="controls">
+        <button id="lab">Lab</button>
         <button id="help" hidden>Hint</button>
         <button id="projects" hidden>Projects</button
         ><button id="clue" hidden>Hint</button> <button id="grid">Grid</button
@@ -46,6 +47,14 @@
       </div>
     </main>
     <footer id="tray"></footer>
+    <footer id="playback" hidden>
+      <button id="adjust">Adjust</button><button id="replay">Replay</button
+      ><select id="rate" aria-label="Playback speed">
+        <option value="1">1×</option>
+        <option value=".5">½×</option>
+        <option value=".25">¼×</option></select
+      ><span id="clock"></span>
+    </footer>
     <dialog id="modal">
       <button id="close" aria-label="Close">×</button>
       <section id="panel"></section>
@@ -53,6 +62,7 @@
     <script src="matter.min.js"></script>
     <script src="lessons.js"></script>
     <script src="challenges.js"></script>
+    <script src="lab.js"></script>
     <script src="game.js"></script>
   </body>
 </html>

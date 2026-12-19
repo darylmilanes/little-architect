@@ -321,3 +321,66 @@ body.challenge #tray button:disabled {
     left: 23%;
   }
 }
+.experiments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.experiments button {
+  flex: 1;
+  font-size: 13px;
+  padding: 0 9px;
+}
+.labRange {
+  display: block;
+  font-size: 14px;
+}
+.labRange output {
+  float: right;
+  color: #007b70;
+}
+.labRange input {
+  display: block;
+  accent-color: #007b70;
+  box-shadow: none;
+  background: none;
+  margin: 0;
+  width: 100%;
+  padding: 0;
+}
+#playback button,
+#rate {
+  font: 700 14px system-ui;
+  min-height: 42px;
+  padding: 0 10px;
+  max-width: 115px;
+}
+#rate {
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #d0dfec;
+  color: #123354;
+  font-size: 16px;
+}
+#clock {
+  min-width: 45px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#lab {
+  background: #007b70;
+  color: white;
+}
+body.testing #controls {
+  left: 50%;
+}
+@media (max-width: 380px) {
+  #controls button {
+    padding-inline: 10px;
+  }
+}
+@media (max-height: 500px) {
+  body:not(.guided):not(.challenge) #controls button {
+    padding-inline: 8px;
+  }
+}

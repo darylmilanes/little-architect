@@ -152,7 +152,7 @@ function draw() {
   ctx.scale(z, z);
   parts().forEach((p, i) => {
     if (engine) {
-      let b = engine.world.bodies[i],
+      let b = lab ? pose(i) : engine.world.bodies[i],
         d = p.t === 3 ? 10 : 0;
       paint(ctx, {
         ...p,
@@ -162,6 +162,7 @@ function draw() {
       });
     } else if (!ghost || i !== drag?.index) paint(ctx, p, i === selected);
   });
+  if (lab) effects();
   if (lesson) outline();
   if (ghost && drag?.touch) {
     ctx.save();
@@ -186,7 +187,8 @@ function draw() {
   ctx.restore();
 }
 function fit() {
-  let bounds = (lesson?.steps || parts()).map((p) => body(p).bounds),
+  let bounds =
+      lab?.bounds || (lesson?.steps || parts()).map((p) => body(p).bounds),
     lo = Math.min(-100, ...bounds.map((b) => b.min.x)),
     hi = Math.max(100, ...bounds.map((b) => b.max.x)),
     height = Math.max(160, ...bounds.map((b) => -b.min.y));
@@ -232,6 +234,7 @@ function ui(message) {
   $("copy").disabled = false;
   guideUI(message);
   taskUI(message);
+  labUI();
   draw();
 }
 let audio;
@@ -518,6 +521,7 @@ let frame, last;
 $("help").onclick = () => ui(missions[challenge][3]);
 function tick(time) {
   if (!engine || paused) return;
+  if (lab) return labTick(time);
   if (time - last >= 15) {
     Engine.update(engine, 1000 / 60);
     if (challenge >= 0 && ++ticks >= 150) return checkGoal();
@@ -528,6 +532,10 @@ function tick(time) {
 }
 function stop() {
   cancelAnimationFrame(frame);
+  if (lab) {
+    ({ cx, z, ground } = lab.view);
+    lab = null;
+  }
   engine = null;
   paused = false;
   selected = -1;
@@ -551,6 +559,14 @@ $("test").onclick = () => {
   frame = requestAnimationFrame(tick);
 };
 $("pause").onclick = () => {
+  if (
+    lab &&
+    paused &&
+    lab.cursor === lab.frames.length - 1 &&
+    (lab.replay || lab.age === 360)
+  )
+    return replayLab();
+  last = 0;
   paused = !paused;
   if (paused) cancelAnimationFrame(frame);
   else frame = requestAnimationFrame(tick);
@@ -750,10 +766,12 @@ async function gallery() {
   }
 }
 function menu() {
+  if (lab) return configureLab();
   if (challenge >= 0) return challenges();
   if (lesson) return library();
   dialog("Little Architect");
-  panel.append("Free Build  ·  v1.2");
+  panel.append("Free Build  ·  v1.3");
+  button("Physics Lab", () => configureLab());
   button("Challenge Yourself", challenges);
   button("Learn with Archie", library).className = "primary";
   button("New build", () => replace({ name: "My build", parts: [] }));
@@ -1023,6 +1041,7 @@ $("clue").onclick = () => {
   );
 };
 
+bindLab();
 let first = true;
 try {
   sound = localStorage.getItem("la-muted") !== "yes";
