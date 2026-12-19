@@ -134,6 +134,7 @@ function runLab(name, values) {
   });
   if (extra) objects.push(extra);
   Composite.add(engine.world, [...objects, lab.floor]);
+  assemble();
   lab.objects = objects;
   lab.bounds = objects.map((b) => ({
     min: { ...b.bounds.min },

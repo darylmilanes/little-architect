@@ -1,4 +1,4 @@
-# Little Architect v1.3
+# Little Architect v1.4
 
 Free Build is an offline construction playground. Serve this directory over HTTPS or localhost. No backend, accounts or analytics. Uses Matter.js 0.20.0 (see Matter-LICENSE.txt).
 
@@ -22,3 +22,11 @@ Touch dragging lifts the preview above your finger. Follow the dotted line and r
 Tap Lab in Free Build or after finishing a guided project. Choose wind, earthquake, gravity, weight or impact. Adjust the sliders and run a six-second experiment. Loads are measured relative to a single square block. These are simplified game simulations.
 
 Use Pause, Replay and the speed selector to inspect the recorded motion at normal, half or quarter speed. Replay during a run plays the portion recorded so far. Adjust starts a fresh test from the original design. Build restores your pieces. Experiments are temporary and do not change challenge scoring.
+
+## Advanced Construction
+
+In Free Build tap Wood to select a material for new pieces. Select a piece and tap Join to change its material or pick a joint and tap another piece. Choosing a new joint for the same pair replaces the old one. Delete a piece to remove its connections, or disconnect it via Join. Copy creates an unconnected piece.
+
+Fixed joints keep a rigid relative pose. Hinges pivot at the midpoint or at a wheel axle. Ropes allow 12% slack. Breakable joints open when their anchors separate under strain. Build restores all joints. Try the rolling cart under Impact in Physics Lab.
+
+Refresh checks the public GitHub main commit, downloads the app files from the deployed site without the browser HTTP cache and verifies their Git blob IDs before switching offline caches. If Pages is behind or GitHub is unavailable, retry later. Refresh leaves local saves, badges and drafts alone.

@@ -384,3 +384,30 @@ body.testing #controls {
     padding-inline: 8px;
   }
 }
+#controls #tools {
+  background: #ffe0a1;
+}
+@media (max-width: 460px) {
+  #controls button {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  #controls {
+    gap: 4px;
+  }
+  #edit button {
+    padding-inline: 7px;
+  }
+}
+@media (max-height: 500px) {
+  body:not(.guided):not(.challenge):not(.testing) #controls {
+    left: 50%;
+  }
+  #edit {
+    bottom: 56px;
+    left: 50%;
+  }
+}
+#tray button {
+  min-width: 0;
+}

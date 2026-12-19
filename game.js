@@ -10,6 +10,7 @@ const shapes = [
   ["Roof", 80, 60, "#ff7358"],
   ["Brick", 80, 40, "#ffa34b"],
   ["Ball", 40, 40, "#a084ec"],
+  ["Wheel", 40, 40, "#24344b"],
 ];
 const piece = (t, x, y) => ({ t, x, y, a: 0 });
 function castle() {
@@ -48,7 +49,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o)),
 function body(p) {
   let [, w, h] = shapes[p.t],
     b =
-      p.t === 5
+      p.t >= 5
         ? Bodies.circle(p.x, p.y, 20, { restitution: 0.45 })
         : p.t === 3
           ? Bodies.fromVertices(p.x, p.y + 10, [
@@ -57,6 +58,7 @@ function body(p) {
               { x: -40, y: 30 },
             ])
           : Bodies.rectangle(p.x, p.y, w, h);
+  finishBody(b, p);
   Body.rotate(b, p.a, p);
   return b;
 }
@@ -64,6 +66,7 @@ function paint(c, p, active = false) {
   let [, w, h, color] = shapes[p.t],
     x = -w / 2,
     y = -h / 2;
+  if (p.mat) color = materials[p.mat][0] || color;
   c.save();
   c.translate(p.x, p.y);
   c.rotate(p.a);
@@ -73,7 +76,7 @@ function paint(c, p, active = false) {
     c.lineTo(w / 2, h / 2);
     c.lineTo(x, h / 2);
     c.closePath();
-  } else if (p.t === 5) c.arc(0, 0, 20, 0, 7);
+  } else if (p.t >= 5) c.arc(0, 0, 20, 0, 7);
   else c.roundRect(x, y, w, h, 4);
   c.fillStyle = color;
   c.fill();
@@ -82,11 +85,16 @@ function paint(c, p, active = false) {
   c.lineWidth = active ? 4 : 1.5;
   c.stroke();
   c.clip();
+  if (p.t === 6) {
+    wheel(c);
+    c.restore();
+    return;
+  }
   c.fillStyle = "#52211429";
   c.fillRect(x, h / 2 - 6, w, 6);
   c.fillStyle = "#ffffff55";
   c.fillRect(x, y, w, 4);
-  if (p.t === 5) {
+  if (p.t >= 5) {
     c.beginPath();
     c.arc(-6, -7, 5, 0, 7);
     c.fill();
@@ -162,6 +170,7 @@ function draw() {
       });
     } else if (!ghost || i !== drag?.index) paint(ctx, p, i === selected);
   });
+  drawLinks(ctx, !!engine);
   if (lab) effects();
   if (lesson) outline();
   if (ghost && drag?.touch) {
@@ -235,6 +244,7 @@ function ui(message) {
   guideUI(message);
   taskUI(message);
   labUI();
+  constructionUI();
   draw();
 }
 let audio;
@@ -328,9 +338,9 @@ function add(p) {
 }
 $("copy").onclick = () => {
   let p = parts()[selected];
-  add({ ...p, x: p.x + 40 });
+  add({ ...p, links: [], x: p.x + 40 });
 };
-$("remove").onclick = () => change(parts().filter((_, i) => i !== selected));
+$("remove").onclick = removePiece;
 $("rotate").onclick = () => {
   let p = parts()[selected],
     q = { ...p, a: p.a + Math.PI / 2 };
@@ -367,8 +377,14 @@ function down(e, t) {
           Matter.Vertices.contains(body(p).vertices, w),
         )
       : -1;
+  if (joining && t === undefined) {
+    points.delete(e.pointerId);
+    return connect(index);
+  }
+  joining = null;
   let p =
     index >= 0 ? parts()[index] : t === undefined ? null : piece(t, w.x, w.y);
+  if (t !== undefined && !lesson && challenge < 0 && t !== 6) p.mat = material;
   drag = { s, w, index, p, cx, ground, t };
 }
 board.onpointerdown = (e) => down(e);
@@ -392,7 +408,9 @@ shapes.forEach(([name, w, h], t) => {
 function quick(t) {
   if (lesson) return attempt(t);
   let h = shapes[t][2];
-  add(piece(t, Math.round((W / 2 - cx) / z / 20) * 20, -h / 2));
+  const p = piece(t, Math.round((W / 2 - cx) / z / 20) * 20, -h / 2);
+  if (challenge < 0 && t !== 6) p.mat = material;
+  add(p);
 }
 window.onpointermove = (e) => {
   if (!points.has(e.pointerId)) return;
@@ -553,6 +571,7 @@ $("test").onclick = () => {
     ...parts().map(body),
     Bodies.rectangle(0, 100, 1000000, 200, { isStatic: true }),
   ]);
+  assemble();
   last = 0;
   beep(720);
   ui();
@@ -667,6 +686,7 @@ function image() {
   g.translate(480 - (k * (lo + hi)) / 2, 640);
   g.scale(k, k);
   parts().forEach((p) => paint(g, p));
+  drawLinks(g, false);
   return c.toDataURL();
 }
 const db = new Promise((resolve, reject) => {
@@ -770,7 +790,8 @@ function menu() {
   if (challenge >= 0) return challenges();
   if (lesson) return library();
   dialog("Little Architect");
-  panel.append("Free Build  ·  v1.3");
+  panel.append("Free Build  ·  v1.4");
+  button("Advanced Construction", workshop);
   button("Physics Lab", () => configureLab());
   button("Challenge Yourself", challenges);
   button("Learn with Archie", library).className = "primary";
@@ -801,7 +822,7 @@ function menu() {
       "On iPhone, open in Safari, tap Share and choose Add to Home Screen. On Android, choose Install app or Add to Home screen in the browser menu. Open once online for offline play. Saves stay in this browser or installed app.",
     );
   });
-  button("Refresh", () => location.reload());
+  button("Refresh", hardRefresh);
 }
 $("menu").onclick = menu;
 function welcome() {
@@ -956,7 +977,7 @@ function outline() {
     ctx.lineTo(40, 30);
     ctx.lineTo(-40, 30);
     ctx.closePath();
-  } else if (p.t === 5) ctx.arc(0, 0, 20, 0, 7);
+  } else if (p.t >= 5) ctx.arc(0, 0, 20, 0, 7);
   else ctx.rect(-w / 2, -h / 2, w, h);
   ctx.lineWidth = 2 / z;
   ctx.strokeStyle = "#133555";
@@ -1042,6 +1063,12 @@ $("clue").onclick = () => {
 };
 
 bindLab();
+$("join").onclick = workshop;
+$("tools").onclick = () => {
+  selected = -1;
+  ui();
+  workshop();
+};
 let first = true;
 try {
   sound = localStorage.getItem("la-muted") !== "yes";
@@ -1061,5 +1088,36 @@ if (first) {
 }
 if ("serviceWorker" in navigator)
   navigator.serviceWorker
-    .register("./sw.js")
+    .register("./sw.js", { updateViaCache: "none" })
     .catch(() => ui("Offline setup failed. Reopen online to retry."));
+async function hardRefresh() {
+  dialog("Checking GitHub…");
+  panel.append("Looking for the latest Little Architect files.");
+  try {
+    if (!navigator.serviceWorker?.controller)
+      throw Error("Open the game online once, then try Refresh again.");
+    const reg = await navigator.serviceWorker.getRegistration();
+    const channel = new MessageChannel();
+    const result = await new Promise((resolve, reject) => {
+      const timeout = setTimeout(
+        () => reject(Error("Refresh timed out. Please try again.")),
+        45000,
+      );
+      channel.port1.onmessage = (e) => {
+        clearTimeout(timeout);
+        resolve(e.data);
+      };
+      navigator.serviceWorker.controller.postMessage("refresh", [
+        channel.port2,
+      ]);
+    });
+    if (result.error) throw Error(result.error);
+    await reg.update().catch(() => {});
+    location.replace("./?revision=" + result.sha);
+  } catch (error) {
+    dialog("Couldn’t refresh");
+    panel.append(error.message + " Your builds are still here.");
+    button("Try again", hardRefresh);
+    button("Keep playing", () => modal.close());
+  }
+}
