@@ -43,7 +43,7 @@ function wheel(c) {
   c.fill();
 }
 function workshop() {
-  dialog("Construction");
+  dialog("Construction",workshop);
   const p = parts()[selected];
   if (p) button("Motion & ramps", () => motionOptions(p)).className = "primary";
   else button("Explore worlds", worlds);

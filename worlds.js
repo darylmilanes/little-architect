@@ -168,7 +168,7 @@ function blueprints() {
   ].map(([name, theme, parts, tip]) => ({ name, theme, parts, tip }));
 }
 function worlds() {
-  dialog("A World of Possibilities");
+  dialog("A World of Possibilities",worlds);
   modal.scrollTop = 0;
   panel.append(
     "Choose a build, then tap Test. Select a piece and tap Join to change its motion.",

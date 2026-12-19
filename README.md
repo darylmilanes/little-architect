@@ -1,4 +1,4 @@
-# Little Architect v2.0
+# Little Architect v2.1
 
 Free Build is an offline construction playground. Serve this directory over HTTPS or localhost. No backend, accounts or analytics. Uses Matter.js 0.20.0 (see Matter-LICENSE.txt).
 
@@ -46,3 +46,9 @@ Select a piece and choose Join → Motion & ramps. Pin pieces to hold them up. A
 Share project opens the device share sheet when file sharing is supported, otherwise it downloads an editable project to send. Friends can import it through the menu. Version 2 files include motion settings and scenery. The importer also accepts v1.5 files. No accounts or public uploads are involved.
 
 Six new architecture challenges follow Cloud Castle. Solve all six to earn City planner. Existing badges and progress are preserved.
+
+## Navigation
+
+Home returns to the main menu and restores the Free Build draft. Back in a guided build or challenge opens its project list. During a Physics Lab experiment, Back restores the build. Closing a list with × resumes the current workspace.
+
+The four shortcuts open Free Build, Learn with Archie, Challenges and My Creations. Expand Build & explore for worlds and construction, Learn & experiment for the Learning Center and Physics Lab, Save & share for files, or Help & settings for installation, sound and refresh.

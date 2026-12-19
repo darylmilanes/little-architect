@@ -15,6 +15,7 @@
   <body>
     <header>
       <button id="menu" aria-label="Menu">☰</button
+      ><button id="playHome" hidden>Home</button
       ><strong>Little Architect<small id="title"></small></strong
       ><button id="undo" aria-label="Undo">↶</button
       ><button id="redo" aria-label="Redo">↷</button
@@ -59,7 +60,11 @@
       ><span id="clock"></span>
     </footer>
     <dialog id="modal">
-      <button id="close" aria-label="Close">×</button>
+      <nav id="way" aria-label="Navigation">
+        <strong id="menuTitle" hidden>Little Architect</strong
+        ><button id="back">‹ Back</button><button id="home">Home</button
+        ><button id="close" aria-label="Close">×</button>
+      </nav>
       <section id="panel"></section>
     </dialog>
     <script src="matter.min.js"></script>

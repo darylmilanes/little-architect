@@ -1,4 +1,4 @@
-const key = "little-architect-2.0";
+const key = "little-architect-2.1";
 const assets = [
   "index.html",
   "style.css",
@@ -31,7 +31,7 @@ self.oninstall = (e) =>
   );
 self.onactivate = (e) =>
   e.waitUntil(
-    Promise.all([self.clients.claim(), caches.delete("little-architect-1.5")]),
+    Promise.all([self.clients.claim(), caches.delete("little-architect-2.0")]),
   );
 self.onfetch = (e) => {
   const url = new URL(e.request.url);

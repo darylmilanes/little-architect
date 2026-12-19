@@ -68,7 +68,7 @@ button:disabled {
   opacity: 0.38;
   cursor: default;
 }
-header button:not(#save),
+header button:not(#save, #playHome),
 #zoom button,
 #close {
   font-size: 24px;
@@ -491,4 +491,162 @@ input[type="file"] {
 .topic small {
   white-space: normal;
   margin-top: 3px;
+}
+dialog {
+  padding: 0 16px 16px;
+  overscroll-behavior: contain;
+}
+#way {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #fffaf0;
+  padding: 10px 0 12px;
+}
+#way #close {
+  margin-left: auto;
+  float: none;
+}
+#way button,
+#playHome,
+header #menu[aria-label="Back"] {
+  min-height: 44px;
+  min-width: 44px;
+}
+#way #home,
+header #playHome {
+  background: #007b70;
+  color: white;
+}
+header #playHome,
+header #menu[aria-label="Back"] {
+  width: auto;
+  font-size: 14px;
+  padding: 0 10px;
+}
+.quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 4px;
+}
+.quick button {
+  min-height: 86px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  padding: 7px 3px;
+  background: #ffce55;
+  color: #102748;
+  font-size: 14px;
+  line-height: 1.15;
+}
+.quick button:nth-child(2) {
+  background: #b9ece0;
+}
+.quick button:nth-child(3) {
+  background: #ffddd1;
+}
+.quick button:nth-child(4) {
+  background: #cfe8ff;
+}
+.quick span {
+  font-size: 28px;
+  line-height: 32px;
+  height: 32px;
+}
+.quick button:nth-child(2) span {
+  background: url(icon-192.png) center/cover;
+  border-radius: 50%;
+  width: 32px;
+}
+.mainMenu details {
+  background: white;
+  border-radius: 15px;
+}
+.mainMenu summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 750;
+  cursor: pointer;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+.mainMenu summary:after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  border: solid #007b70;
+  border-width: 0 2px 2px 0;
+  margin-right: 5px;
+}
+.mainMenu details[open] summary:after {
+  transform: rotate(225deg);
+}
+.mainMenu details[open] summary {
+  color: #007b70;
+}
+.mainMenu details button {
+  display: block;
+  text-align: left;
+  min-height: 45px;
+  width: 100%;
+  padding-left: 22px;
+  box-shadow: none;
+  background: transparent;
+  font-weight: 600;
+}
+.mainMenu details button:active {
+  background: #e8f6f3;
+}
+.mainMenu > small {
+  text-align: center;
+}
+@media (max-width: 360px) {
+  header #menu[aria-label="Back"],
+  header #playHome {
+    padding: 0 7px;
+    font-size: 13px;
+  }
+  header strong {
+    font-size: 13px;
+  }
+}
+.quick svg {
+  width: 32px;
+  height: 32px;
+}
+@media (max-height: 500px) {
+  #way {
+    padding-block: 6px;
+  }
+  .quick button {
+    min-height: 66px;
+    gap: 2px;
+  }
+  .quick span,
+  .quick svg {
+    height: 27px;
+  }
+}
+.mainMenu h2 {
+  display: none;
+}
+#menuTitle {
+  font-size: 20px;
+}
+button,
+summary {
+  -webkit-tap-highlight-color: transparent;
 }

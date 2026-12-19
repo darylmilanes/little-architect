@@ -101,7 +101,7 @@ async function exportBuild(p, share = false) {
   }
 }
 function importBuild() {
-  dialog("Import project");
+  dialog("Import project",importBuild);
   panel.append(
     "Choose a .little-architect.json file. It will be saved as a new copy in My Creations.",
   );

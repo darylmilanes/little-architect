@@ -295,7 +295,7 @@ function badges() {
   ];
 }
 function awards() {
-  dialog("Achievements");
+  dialog("Achievements",awards);
   for (let [name, won, goal] of badges()) {
     let line = document.createElement("b");
     line.textContent = (won ? "★ " : "☆ ") + name;
@@ -305,7 +305,7 @@ function awards() {
 }
 function challenges() {
   if (challenge >= 0) stop();
-  dialog("Challenge Yourself");
+  dialog("Challenge Yourself",challenges);
   modal.scrollTop = 0;
   let n = missions.filter((_, i) => results[i]?.won).length;
   panel.append(

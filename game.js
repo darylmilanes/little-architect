@@ -251,6 +251,10 @@ function ui(message) {
   labUI();
   constructionUI();
   motorBar();
+  const inActivity = !!lesson || challenge >= 0 || !!lab;
+  $("playHome").hidden = !inActivity;
+  $("menu").textContent = inActivity ? "‹ Back" : "☰";
+  $("menu").setAttribute("aria-label", inActivity ? "Back" : "Menu");
   const portrait = $("hint").firstElementChild;
   const mood = engine
     ? "surprised"
@@ -618,7 +622,36 @@ $("pause").onclick = () => {
 const modal = $("modal"),
   panel = $("panel");
 let openedAt = 0;
-function dialog(title) {
+// Keep return destinations as functions so progress and saved builds are fresh.
+let route = null,
+  trail = [],
+  restoring = false,
+  groupName = "";
+function dialog(title, render = null) {
+  if (!modal.open) {
+    trail = [];
+    route = null;
+  }
+  if (!restoring && route && route.render !== render) {
+    const old = trail.findIndex((r) => r.render === render);
+    if (old >= 0) trail.length = old;
+    else trail.push({ ...route, scroll: modal.scrollTop });
+  }
+  if (render === menu) {
+    trail = [];
+    groupName = restoring ? groupName : "";
+  }
+  route = render ? { render } : null;
+  $("home").hidden = render === menu;
+  $("menuTitle").hidden = render !== menu;
+  $("back").hidden = render === menu;
+  $("close").setAttribute(
+    "aria-label",
+    render === menu ? "Close menu" : "Close",
+  );
+  panel.className = render === menu ? "mainMenu" : "";
+  modal.scrollTop = 0;
+
   panel.replaceChildren();
   let h = document.createElement("h2");
   h.textContent = title;
@@ -765,8 +798,10 @@ function save() {
 }
 $("save").onclick = save;
 async function gallery() {
-  dialog("My Creations");
+  dialog("My Creations", gallery);
+  const page = route;
   let list = await store("getAll");
+  if (route !== page || !modal.open) return;
   if (!list) return;
   if (!list.length) panel.append("Tap Save to keep your first creation here.");
   for (let p of list.reverse()) {
@@ -812,54 +847,172 @@ async function gallery() {
     );
   }
 }
-function menu() {
-  if (lab) return configureLab();
-  if (challenge >= 0) return challenges();
-  if (lesson) return library();
-  dialog("Little Architect");
-  panel.append("Free Build  ·  v2.0");
-  button("A World of Possibilities", worlds).className = "primary";
-  button("Change scenery", chooseTheme);
-  button("Share project", () => exportBuild(project, true));
-  button("Learning Center", center);
-  button("Import project", importBuild);
-  button("Export project", () => exportBuild(project));
-  button("Advanced Construction", workshop);
-  button("Physics Lab", () => configureLab());
-  button("Challenge Yourself", challenges);
-  button("Learn with Archie", library).className = "primary";
-  button("New build", () => replace({ name: "My build", parts: [] }));
-  button("My Creations", gallery);
-  button("Try Sunny Castle", () =>
-    replace({ name: "Sunny Castle", parts: castle() }),
-  );
-  button("Download PNG", () => {
-    let a = document.createElement("a");
-    a.download = project.name + ".png";
-    a.href = image();
-    a.click();
-    modal.close();
-  });
-  button("Sound " + (sound ? "on" : "off"), () => {
-    sound = !sound;
-    try {
-      localStorage.setItem("la-muted", sound ? "no" : "yes");
-    } catch {}
-    beep();
-    menu();
-  });
-  button("How to play", welcome);
-  button("Install app", () => {
-    dialog("Install Little Architect");
-    panel.append(
-      "On iPhone, open in Safari, tap Share and choose Add to Home Screen. On Android, choose Install app or Add to Home screen in the browser menu. Open once online for offline play. Saves stay in this browser or installed app.",
-    );
-  });
-  button("Refresh", hardRefresh);
+function goHome() {
+  joining = null;
+  if (lesson) leave();
+  else if (challenge >= 0) exitChallenge();
+  else if (engine) stop();
+  selected = -1;
+  ui();
+  menu();
 }
-$("menu").onclick = menu;
+function goBack() {
+  const dest = trail.pop();
+  if (!dest) {
+    if (lesson || challenge >= 0) {
+      if (route?.render === library || route?.render === challenges)
+        return goHome();
+      return lesson ? library() : challenges();
+    }
+    if (lab) {
+      stop();
+      return modal.close();
+    }
+    return goHome();
+  }
+  restoring = true;
+  try {
+    dest.render();
+  } finally {
+    restoring = false;
+  }
+  modal.scrollTop = dest.scroll;
+}
+$("home").onclick = $("playHome").onclick = goHome;
+$("back").onclick = goBack;
+$("menu").onclick = () => {
+  if (lab) {
+    stop();
+    return;
+  }
+  if (lesson) return library();
+  if (challenge >= 0) return challenges();
+  goHome();
+};
+function menu() {
+  dialog("Little Architect", menu);
+  let quick = document.createElement("div");
+  quick.className = "quick";
+  panel.append(quick);
+  const shortcut = (name, icon, fn) => {
+    const b = button(name, fn, quick),
+      mark = document.createElement("span");
+    mark.setAttribute("aria-hidden", "true");
+    if (icon) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
+        path = document.createElementNS(svg.namespaceURI, "path");
+      svg.setAttribute("viewBox", "0 0 32 32");
+      path.setAttribute("d", icon);
+      path.setAttribute("stroke", "currentColor");
+      path.setAttribute("stroke-width", "2.3");
+      path.setAttribute("stroke-linejoin", "round");
+      path.setAttribute("fill", "none");
+      svg.append(path);
+      mark.append(svg);
+    }
+    b.prepend(mark);
+  };
+  shortcut("Free Build", "M3 15L16 4L29 15H26V28H19V19H13V28H6V15Z", () =>
+    modal.close(),
+  );
+  shortcut("Learn with Archie", "", library);
+  shortcut(
+    "Challenges",
+    "M9 4H23V12C23 23 9 23 9 12ZM9 7H3Q3 16 10 16M23 7H29Q29 16 22 16M16 20V27M9 28H23",
+    challenges,
+  );
+  shortcut(
+    "My Creations",
+    "M3 8Q3 6 5 6H13L16 10H27Q29 10 29 12V25Q29 27 27 27H5Q3 27 3 25ZM3 14H29",
+    gallery,
+  );
+  const groups = [];
+  function group(label, items) {
+    const box = document.createElement("details"),
+      summary = document.createElement("summary");
+    summary.textContent = label;
+    box.append(summary);
+    panel.append(box);
+    groups.push(box);
+    box.open = label === groupName;
+    for (const [name, action] of items) button(name, action, box);
+    box.ontoggle = () => {
+      if (!box.isConnected) return;
+      if (box.open) {
+        for (const other of groups) if (other !== box) other.open = false;
+        groupName = label;
+        if (
+          box.getBoundingClientRect().bottom >
+          modal.getBoundingClientRect().bottom
+        )
+          modal.scrollTop +=
+            box.getBoundingClientRect().top -
+            $("way").getBoundingClientRect().bottom -
+            6;
+      } else if (groupName === label) groupName = "";
+    };
+  }
+  group("Build & explore", [
+    ["New build", () => replace({ name: "My build", parts: [] })],
+    ["A World of Possibilities", worlds],
+    ["Change scenery", chooseTheme],
+    ["Advanced Construction", workshop],
+    [
+      "Try Sunny Castle",
+      () => replace({ name: "Sunny Castle", parts: castle() }),
+    ],
+  ]);
+  group("Learn & experiment", [
+    ["Learning Center", center],
+    ["Physics Lab", () => configureLab()],
+    ["Achievements", awards],
+  ]);
+  group("Save & share", [
+    ["Save creation", save],
+    ["Share project", () => exportBuild(project, true)],
+    ["Import project", importBuild],
+    ["Export project", () => exportBuild(project)],
+    [
+      "Download PNG",
+      () => {
+        const a = document.createElement("a");
+        a.download = project.name + ".png";
+        a.href = image();
+        a.click();
+        modal.close();
+      },
+    ],
+  ]);
+  group("Help & settings", [
+    ["How to play", welcome],
+    [
+      "Sound " + (sound ? "on" : "off"),
+      (e) => {
+        sound = !sound;
+        try {
+          localStorage.setItem("la-muted", sound ? "no" : "yes");
+        } catch {}
+        beep();
+        e.currentTarget.textContent = "Sound " + (sound ? "on" : "off");
+      },
+    ],
+    [
+      "Install app",
+      () => {
+        dialog("Install Little Architect");
+        panel.append(
+          "On iPhone, open in Safari, tap Share and choose Add to Home Screen. On Android, choose Install app or Add to Home screen in the browser menu. Open once online for offline play. Saves stay in this browser or installed app.",
+        );
+      },
+    ],
+    ["Refresh", hardRefresh],
+  ]);
+  const version = document.createElement("small");
+  version.textContent = "Little Architect · v2.1";
+  panel.append(version);
+}
 function welcome() {
-  dialog("Little Architect");
+  dialog("How to play", welcome);
   let img = document.createElement("img");
   img.src = "icon-192.png";
   panel.prepend(img);
@@ -870,14 +1023,9 @@ function welcome() {
   p.textContent =
     "Tap Test to turn on gravity. Tap Build to get all your pieces back.";
   panel.append(p);
-  button("Explore worlds", worlds);
   button("Let’s build", () => modal.close()).className = "primary";
-  button("Learning Center", center);
-  button("Challenge Yourself", challenges);
   button("Learn with Archie", library);
-  button("Start with an empty field", () =>
-    replace({ name: "My build", parts: [] }),
-  );
+  button("See all activities", goHome);
 }
 let lesson = null,
   freeSession,
@@ -901,7 +1049,7 @@ function track() {
   }
 }
 function library() {
-  dialog("Learn with Archie");
+  dialog("Learn with Archie", library);
   modal.scrollTop = 0;
   const n = lessons.filter((l) => records[l.name]?.done).length;
   panel.append(
@@ -944,7 +1092,7 @@ function library() {
     title.append(status);
     b.append(c, title);
   });
-  button("Free Build", leave);
+  button("Back to Free Build", leave);
 }
 function start(l, count = 0) {
   if (!lesson) freeSession = { project, past, future };

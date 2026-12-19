@@ -101,7 +101,7 @@ function archie(mood) {
   return face;
 }
 function center() {
-  dialog("Learning Center");
+  dialog("Learning Center",center);
   modal.scrollTop = 0;
   panel.append(
     learned.size +
