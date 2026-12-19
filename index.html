@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Little Architect</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="icon" href="favicon.ico" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <button id="menu" aria-label="Menu">☰</button
+      ><strong>Little Architect<small id="title"></small></strong
+      ><button id="undo" aria-label="Undo">↶</button
+      ><button id="redo" aria-label="Redo">↷</button
+      ><button id="save">Save</button>
+    </header>
+    <main>
+      <canvas id="board"></canvas>
+      <div id="hint">
+        <img src="icon-192.png" alt="Archie" /><span id="tip"></span>
+      </div>
+      <div id="zoom">
+        <button id="plus" aria-label="Zoom in">+</button
+        ><button id="fit" aria-label="Fit view">⌖</button
+        ><button id="minus" aria-label="Zoom out">−</button>
+      </div>
+      <div id="edit" hidden>
+        <button id="rotate">Rotate</button><button id="copy">Copy</button
+        ><button id="remove">Delete</button>
+      </div>
+      <div id="controls">
+        <button id="grid">Grid</button><button id="snap">Snap</button
+        ><button id="pause" hidden>Pause</button
+        ><button id="test">▶︎ Test</button>
+      </div>
+    </main>
+    <footer id="tray"></footer>
+    <dialog id="modal">
+      <button id="close" aria-label="Close">×</button>
+      <section id="panel"></section>
+    </dialog>
+    <script src="matter.min.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>
