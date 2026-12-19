@@ -163,6 +163,17 @@ function draw() {
     } else if (!ghost || i !== drag?.index) paint(ctx, p, i === selected);
   });
   if (lesson) outline();
+  if (ghost && drag?.touch) {
+    ctx.save();
+    ctx.strokeStyle = "#153958";
+    ctx.lineWidth = 2 / z;
+    ctx.setLineDash([4 / z, 3 / z]);
+    ctx.beginPath();
+    ctx.moveTo(ghost.x, ghost.y);
+    ctx.lineTo(drag.touch.x, drag.touch.y);
+    ctx.stroke();
+    ctx.restore();
+  }
   if (ghost) {
     ctx.globalAlpha = invalid ? 0.45 : 0.9;
     paint(ctx, ghost, true);
@@ -216,8 +227,11 @@ function ui(message) {
       ? "Watch what moves. Build restores your design."
       : selected >= 0
         ? "Drag to move, or tap the sky to let go."
-        : "Tap or drag a piece to build. Try Test!");
+        : "Drag a piece. On touchscreens it floats above your finger.");
+  $("save").hidden = false;
+  $("copy").disabled = false;
   guideUI(message);
+  taskUI(message);
   draw();
 }
 let audio;
@@ -289,6 +303,8 @@ function blocked(p, index) {
   );
 }
 function place(p, index) {
+  if (challenge >= 0 && index < 0 && remaining(p.t) <= 0)
+    return ui("You have used all of that piece.");
   if (blocked(p, index)) return ui("That space is taken. Try another spot.");
   let next = parts().slice(),
     i = index < 0 ? next.length : index;
@@ -398,11 +414,48 @@ window.onpointermove = (e) => {
     return draw();
   }
   ghost = { ...p, x: p.x + dx / z, y: p.y + dy / z };
+  if (e.pointerType === "touch") {
+    drag.touch = world(s);
+    // Keep the piece above the contact point, including when moving an existing piece.
+    let b = body(ghost).bounds;
+    let lift = Math.min(110, 32 + (b.max.y - ghost.y) * z);
+    ghost.x = drag.touch.x;
+    ghost.y = Math.max(
+      -ground / z + ghost.y - b.min.y,
+      drag.touch.y - lift / z,
+    );
+    if (lesson && near(drag.touch) && !near(ghost))
+      ghost = { ...target(), t: p.t };
+    if (!lesson && (snap || challenge >= 0)) {
+      // Favor block-width increments on touch, with finer steps for narrow beams.
+      const step = ghost.t === 2 ? 10 : 20;
+      ghost.x = Math.round(ghost.x / step) * step;
+      const bottom = body(ghost).bounds.max.y;
+      let snapped = Math.round(bottom / 20) * 20;
+      for (let [i, q] of parts().entries()) {
+        if (i === index) continue;
+        let support = body(q).bounds;
+        if (
+          ghost.x >= support.min.x - 10 &&
+          ghost.x <= support.max.x + 10 &&
+          Math.abs(bottom - support.min.y) * z < 14
+        )
+          snapped = support.min.y;
+      }
+      ghost.y += snapped - bottom;
+    }
+    if (
+      !lesson &&
+      (snap || challenge >= 0) &&
+      Math.abs(body(ghost).bounds.max.y * z) < 12
+    )
+      ghost.y -= body(ghost).bounds.max.y;
+  }
   if (lesson) {
     invalid = ghost.t !== target().t || !near(ghost);
     return draw();
   }
-  if (snap) {
+  if (snap || challenge >= 0) {
     let bounds = body(ghost).bounds;
     for (let axis of ["x", "y"]) {
       let v = bounds.min[axis],
@@ -418,6 +471,22 @@ window.onpointermove = (e) => {
   }
   ghost.y -= Math.max(0, body(ghost).bounds.max.y);
   invalid = blocked(ghost, index);
+  if (drag.touch && invalid && (snap || challenge >= 0)) {
+    // A small overlap is often the finger overshooting the top of a support.
+    let b = body(ghost).bounds;
+    for (let q of parts()) {
+      let rise = b.max.y - body(q).bounds.min.y;
+      if (
+        rise > 0 &&
+        rise * z <= 16 &&
+        !blocked({ ...ghost, y: ghost.y - rise }, index)
+      ) {
+        ghost.y -= rise;
+        invalid = false;
+        break;
+      }
+    }
+  }
   draw();
 };
 window.onpointercancel = () => {
@@ -437,7 +506,8 @@ window.onpointerup = (e) => {
   }
   if (p) {
     let s = offset(e);
-    if (s.y < 0 || s.y > H || s.x < 0 || s.x > W) return draw();
+    if (s.y < 0 || s.y > H + (d.touch ? 55 : 0) || s.x < 0 || s.x > W)
+      return draw();
     return place(p, d.index);
   }
   if (!d.moved && d.t !== undefined) return quick(d.t);
@@ -445,10 +515,12 @@ window.onpointerup = (e) => {
   ui();
 };
 let frame, last;
+$("help").onclick = () => ui(missions[challenge][3]);
 function tick(time) {
   if (!engine || paused) return;
   if (time - last >= 15) {
     Engine.update(engine, 1000 / 60);
+    if (challenge >= 0 && ++ticks >= 150) return checkGoal();
     last = time;
     draw();
   }
@@ -463,6 +535,9 @@ function stop() {
 }
 $("test").onclick = () => {
   if (engine) return stop();
+  ticks = 0;
+  if (challenge >= 0 && parts().length !== missions[challenge][2].length)
+    return ui("Use every piece in your kit, then tap Test.");
   if (!parts().length) return ui("Add your first piece before testing.");
   selected = -1;
   engine = Engine.create({ enableSleeping: true, positionIterations: 12 });
@@ -534,6 +609,7 @@ modal.onclick = (e) => {
   }
 };
 function draft() {
+  if (challenge >= 0) return keep();
   try {
     localStorage.setItem("little-architect-draft", JSON.stringify(project));
   } catch {
@@ -674,9 +750,11 @@ async function gallery() {
   }
 }
 function menu() {
+  if (challenge >= 0) return challenges();
   if (lesson) return library();
   dialog("Little Architect");
-  panel.append("Free Build  ·  v1.1");
+  panel.append("Free Build  ·  v1.2");
+  button("Challenge Yourself", challenges);
   button("Learn with Archie", library).className = "primary";
   button("New build", () => replace({ name: "My build", parts: [] }));
   button("My Creations", gallery);
@@ -721,6 +799,7 @@ function welcome() {
     "Tap Test to turn on gravity. Tap Build to get all your pieces back.";
   panel.append(p);
   button("Let’s build", () => modal.close()).className = "primary";
+  button("Challenge Yourself", challenges);
   button("Learn with Archie", library);
   button("Start with an empty field", () =>
     replace({ name: "My build", parts: [] }),

@@ -303,3 +303,21 @@ body.guided #controls button {
 body.guided #hint {
   min-width: min(350px, 90%);
 }
+body.challenge #controls {
+  left: 50%;
+}
+body.challenge #hint {
+  max-width: 96%;
+}
+body.challenge footer button {
+  font-size: clamp(9px, 2.7vw, 12px);
+  padding-inline: 0;
+}
+body.challenge #tray button:disabled {
+  opacity: 0.43;
+}
+@media (max-height: 500px) {
+  body.challenge #controls {
+    left: 23%;
+  }
+}
