@@ -1,4 +1,4 @@
-const key = "little-architect-1.0";
+const key = "little-architect-1.1";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
@@ -9,6 +9,7 @@ self.oninstall = (e) =>
           "index.html",
           "style.css",
           "game.js",
+          "lessons.js",
           "matter.min.js",
           "icon-192.png",
           "icon-512.png",
@@ -17,7 +18,10 @@ self.oninstall = (e) =>
         ]),
       ),
   );
-self.onactivate = (e) => e.waitUntil(self.clients.claim());
+self.onactivate = (e) =>
+  e.waitUntil(
+    Promise.all([self.clients.claim(), caches.delete("little-architect-1.0")]),
+  );
 self.onfetch = (e) => {
   if (
     e.request.method === "GET" &&

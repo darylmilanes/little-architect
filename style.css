@@ -250,3 +250,56 @@ article b {
     bottom: auto;
   }
 }
+#panel .lesson {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 6px 10px;
+}
+.lesson canvas {
+  width: 60px;
+  background: #e9f6ff;
+  border-radius: 10px;
+}
+.lesson small {
+  margin-top: 4px;
+}
+progress {
+  width: 100%;
+  accent-color: #008577;
+}
+#tray .chosen {
+  background: #ffdf84;
+  outline: 2px solid #113454;
+}
+#clue {
+  background: #ffcb44;
+}
+#panel .award {
+  font-size: 36px;
+  text-align: center;
+  color: #ea9800;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .award {
+    animation: cheer 0.7s ease-out;
+  }
+  @keyframes cheer {
+    0% {
+      transform: scale(0.3) rotate(-15deg);
+    }
+    60% {
+      transform: scale(1.25);
+    }
+  }
+}
+body.guided #controls {
+  left: 50%;
+}
+body.guided #controls button {
+  padding: 0 10px;
+}
+body.guided #hint {
+  min-width: min(350px, 90%);
+}

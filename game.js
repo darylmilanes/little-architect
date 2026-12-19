@@ -162,6 +162,7 @@ function draw() {
       });
     } else if (!ghost || i !== drag?.index) paint(ctx, p, i === selected);
   });
+  if (lesson) outline();
   if (ghost) {
     ctx.globalAlpha = invalid ? 0.45 : 0.9;
     paint(ctx, ghost, true);
@@ -174,14 +175,14 @@ function draw() {
   ctx.restore();
 }
 function fit() {
-  let bounds = parts().map((p) => body(p).bounds),
+  let bounds = (lesson?.steps || parts()).map((p) => body(p).bounds),
     lo = Math.min(-100, ...bounds.map((b) => b.min.x)),
     hi = Math.max(100, ...bounds.map((b) => b.max.x)),
     height = Math.max(160, ...bounds.map((b) => -b.min.y));
   ground = H - (H < 350 ? 60 : 125);
   z = Math.max(
     0.05,
-    Math.min(2, (W - 54) / (hi - lo), (ground - (H < 350 ? 45 : 88)) / height),
+    Math.min(2, (W - 54) / (hi - lo), (ground - (H < 350 ? 55 : 88)) / height),
   );
   cx = W / 2 - ((lo + hi) * z) / 2;
   draw();
@@ -216,6 +217,7 @@ function ui(message) {
       : selected >= 0
         ? "Drag to move, or tap the sky to let go."
         : "Tap or drag a piece to build. Try Test!");
+  guideUI(message);
   draw();
 }
 let audio;
@@ -263,6 +265,7 @@ $("snap").onclick = () => {
 };
 $("fit").onclick = fit;
 function zoom(scale, x = W / 2, y = H / 2) {
+  if (lesson) return;
   let ratio = Math.min(4, Math.max(0.05, z * scale)) / z;
   cx = x + (cx - x) * ratio;
   ground = y + (ground - y) * ratio;
@@ -328,6 +331,7 @@ function distance() {
 }
 function down(e, t) {
   if (e.button !== 0 || points.size >= 2) return;
+  if (lesson && (!target() || points.size)) return;
   e.currentTarget.setPointerCapture(e.pointerId);
   let s = offset(e),
     w = world(s);
@@ -339,7 +343,7 @@ function down(e, t) {
   }
   if (engine && t !== undefined) return;
   let index =
-    t === undefined && !engine
+    t === undefined && !engine && !lesson
       ? parts().findLastIndex((p) =>
           Matter.Vertices.contains(body(p).vertices, w),
         )
@@ -367,6 +371,7 @@ shapes.forEach(([name, w, h], t) => {
   };
 });
 function quick(t) {
+  if (lesson) return attempt(t);
   let h = shapes[t][2];
   add(piece(t, Math.round((W / 2 - cx) / z / 20) * 20, -h / 2));
 }
@@ -387,11 +392,16 @@ window.onpointermove = (e) => {
   if (!drag.moved && Math.hypot(dx, dy) < 5) return;
   drag.moved = true;
   if (!p) {
+    if (lesson) return;
     cx = drag.cx + dx;
     ground = drag.ground + dy;
     return draw();
   }
   ghost = { ...p, x: p.x + dx / z, y: p.y + dy / z };
+  if (lesson) {
+    invalid = ghost.t !== target().t || !near(ghost);
+    return draw();
+  }
   if (snap) {
     let bounds = body(ghost).bounds;
     for (let axis of ["x", "y"]) {
@@ -420,6 +430,11 @@ window.onpointerup = (e) => {
   let d = drag,
     p = ghost;
   drag = ghost = null;
+  if (lesson) {
+    if (d.t !== undefined) return attempt(d.t, p);
+    if (chosen) return attempt(target().t, world(offset(e)));
+    return ui("Choose the matching piece below first.");
+  }
   if (p) {
     let s = offset(e);
     if (s.y < 0 || s.y > H || s.x < 0 || s.x > W) return draw();
@@ -468,12 +483,17 @@ $("pause").onclick = () => {
 };
 const modal = $("modal"),
   panel = $("panel");
+let openedAt = 0;
 function dialog(title) {
   panel.replaceChildren();
   let h = document.createElement("h2");
   h.textContent = title;
   panel.append(h);
-  if (!modal.open) modal.showModal();
+  if (!modal.open) {
+    modalPointerDown = false;
+    openedAt = performance.now();
+    modal.showModal();
+  }
 }
 function button(text, fn, parent = panel) {
   let b = document.createElement("button");
@@ -483,6 +503,24 @@ function button(text, fn, parent = panel) {
   return b;
 }
 $("close").onclick = () => modal.close();
+modal.addEventListener(
+  "click",
+  (e) => {
+    if (
+      e.isTrusted &&
+      e.detail &&
+      performance.now() - openedAt < 350 &&
+      !modalPointerDown
+    ) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+    modalPointerDown = false;
+  },
+  true,
+);
+let modalPointerDown = false;
+modal.addEventListener("pointerdown", () => (modalPointerDown = true));
 modal.onclick = (e) => {
   if (e.target === modal) {
     let r = modal.getBoundingClientRect();
@@ -636,8 +674,10 @@ async function gallery() {
   }
 }
 function menu() {
+  if (lesson) return library();
   dialog("Little Architect");
-  panel.append("Free Build  ·  v1.0");
+  panel.append("Free Build  ·  v1.1");
+  button("Learn with Archie", library).className = "primary";
   button("New build", () => replace({ name: "My build", parts: [] }));
   button("My Creations", gallery);
   button("Try Sunny Castle", () =>
@@ -681,10 +721,229 @@ function welcome() {
     "Tap Test to turn on gravity. Tap Build to get all your pieces back.";
   panel.append(p);
   button("Let’s build", () => modal.close()).className = "primary";
+  button("Learn with Archie", library);
   button("Start with an empty field", () =>
     replace({ name: "My build", parts: [] }),
   );
 }
+let lesson = null,
+  freeSession,
+  chosen = false,
+  records = {},
+  persistent = true;
+const progressKey = "little-architect-lessons-v1";
+try {
+  records = JSON.parse(localStorage.getItem(progressKey)) || {};
+} catch {
+  persistent = false;
+}
+const target = () => lesson?.steps[parts().length];
+function track() {
+  const old = records[lesson.name];
+  records[lesson.name] = { step: parts().length, done: old?.done || !target() };
+  try {
+    localStorage.setItem(progressKey, JSON.stringify(records));
+  } catch {
+    persistent = false;
+  }
+}
+function library() {
+  dialog("Learn with Archie");
+  modal.scrollTop = 0;
+  const n = lessons.filter((l) => records[l.name]?.done).length;
+  panel.append(
+    n +
+      " of 10 complete" +
+      (persistent ? " · Saved on this device" : " · Session only"),
+  );
+  let meter = document.createElement("progress");
+  meter.max = 10;
+  meter.value = n;
+  meter.setAttribute("aria-label", "Projects completed");
+  panel.append(meter);
+  lessons.forEach((l, i) => {
+    let r = records[l.name],
+      step = r?.step || 0,
+      total = l.steps.length;
+    let b = button("", () => start(l, step === total ? 0 : step));
+    b.className = "lesson";
+    let c = document.createElement("canvas");
+    c.width = 120;
+    c.height = 94;
+    let g = c.getContext("2d"),
+      s = Math.min(
+        0.39,
+        84 / Math.max(...l.steps.map((p) => -body(p).bounds.min.y)),
+      );
+    g.translate(60, 90);
+    g.scale(s, s);
+    l.steps.forEach((p) => paint(g, p));
+    let title = document.createElement("span"),
+      status = document.createElement("small");
+    title.textContent = i + 1 + ". " + l.name;
+    status.textContent =
+      (r?.done ? "✓ Complete · " : "") +
+      (step === total
+        ? "Play again"
+        : step
+          ? "Resume · " + step + "/" + total
+          : total + " steps");
+    title.append(status);
+    b.append(c, title);
+  });
+  button("Free Build", leave);
+}
+function start(l, count = 0) {
+  if (!lesson) freeSession = { project, past, future };
+  lesson = l;
+  chosen = false;
+  document.body.classList.add("guided");
+  project = { name: l.name, parts: l.steps.slice(0, count) };
+  past = [];
+  future = [];
+  stop();
+  fit();
+  modal.close();
+}
+function leave() {
+  if (lesson) {
+    lesson = null;
+    document.body.classList.remove("guided");
+    ({ project, past, future } = freeSession);
+    stop();
+    fit();
+  }
+  modal.close();
+}
+function guideUI(message) {
+  let p = target();
+  for (let id of ["projects", "clue"]) $(id).hidden = !lesson;
+  for (let id of ["undo", "redo", "save", "zoom", "test"])
+    $(id).hidden = !!lesson;
+  if (!lesson) {
+    for (let b of $("tray").children) b.classList.remove("chosen");
+    return;
+  }
+  for (let id of ["grid", "snap", "pause"]) $(id).hidden = true;
+  $("title").textContent =
+    lesson.name + " · " + parts().length + "/" + lesson.steps.length;
+  $("tip").textContent =
+    message ||
+    (!p
+      ? "You did it! Try gravity or pick another project."
+      : chosen
+        ? "Tap the dashed shape to place your piece."
+        : "Step " +
+          (parts().length + 1) +
+          " · Find the " +
+          shapes[p.t][0].toLowerCase() +
+          " and drag it to the outline.");
+  $("clue").textContent = p ? "Hint" : engine ? "↶ Build" : "▶︎ Test";
+  [...$("tray").children].forEach((b, i) => {
+    b.disabled = !p;
+    b.classList.toggle("chosen", chosen && i === p?.t);
+  });
+}
+function outline() {
+  let p = target();
+  if (!p) return;
+  ctx.save();
+  ctx.globalAlpha = 0.38;
+  paint(ctx, p);
+  ctx.globalAlpha = 1;
+  let [, w, h] = shapes[p.t];
+  ctx.translate(p.x, p.y);
+  ctx.beginPath();
+  if (p.t === 3) {
+    ctx.moveTo(0, -30);
+    ctx.lineTo(40, 30);
+    ctx.lineTo(-40, 30);
+    ctx.closePath();
+  } else if (p.t === 5) ctx.arc(0, 0, 20, 0, 7);
+  else ctx.rect(-w / 2, -h / 2, w, h);
+  ctx.lineWidth = 2 / z;
+  ctx.strokeStyle = "#133555";
+  ctx.setLineDash([6 / z, 4 / z]);
+  ctx.stroke();
+  ctx.restore();
+}
+function near(p) {
+  let q = target();
+  if (!q) return false;
+  let [, w, h] = shapes[q.t];
+  return (
+    Math.abs(p.x - q.x) <= Math.max(w * 0.54, 22 / z) &&
+    Math.abs(p.y - q.y) <= Math.max(h * 0.54, 22 / z)
+  );
+}
+function attempt(t, pos) {
+  let p = target();
+  if (!p) return;
+  if (t !== p.t) {
+    chosen = false;
+    return ui(
+      "That’s a " +
+        shapes[t][0].toLowerCase() +
+        ". Look for the " +
+        shapes[p.t][0].toLowerCase() +
+        " instead.",
+    );
+  }
+  chosen = true;
+  if (!pos) return ui();
+  if (!near(pos)) return ui("Right piece! Tap inside the dashed outline.");
+  parts().push(p);
+  chosen = false;
+  track();
+  beep(440 + parts().length * 30);
+  ui();
+  if (target()) return;
+  dialog(lesson.name + " complete!");
+  let stars = document.createElement("div");
+  stars.className = "award";
+  stars.textContent = "★ ★ ★";
+  panel.prepend(stars);
+  panel.append(lesson.lesson);
+  const count = lessons.filter((l) => records[l.name]?.done).length;
+  panel.append(
+    count === 10
+      ? "You built all ten projects!"
+      : count + " of 10 projects complete.",
+  );
+  if (!persistent) panel.append("Progress is available only for this session.");
+  let next = lessons
+    .slice(lessons.indexOf(lesson) + 1)
+    .concat(lessons)
+    .find((l) => !records[l.name]?.done);
+  button("Test my build", () => {
+    modal.close();
+    $("test").click();
+  }).className = "primary";
+  if (next)
+    button("Next · " + next.name, () =>
+      start(next, records[next.name]?.step || 0),
+    );
+  button("All projects", library);
+}
+$("projects").onclick = library;
+$("clue").onclick = () => {
+  let p = target();
+  if (!p) return $("test").click();
+  chosen = true;
+  let where = p.x < 0 ? "left" : p.x > 0 ? "right" : "middle";
+  ui(
+    "I picked the " +
+      shapes[p.t][0].toLowerCase() +
+      ". Tap the outline " +
+      (Math.abs(body(p).bounds.max.y) < 1
+        ? "on the ground"
+        : "above the base") +
+      ", " +
+      where +
+      ".",
+  );
+};
+
 let first = true;
 try {
   sound = localStorage.getItem("la-muted") !== "yes";
