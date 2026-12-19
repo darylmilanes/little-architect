@@ -1,4 +1,4 @@
-# Little Architect v1.4
+# Little Architect v1.5
 
 Free Build is an offline construction playground. Serve this directory over HTTPS or localhost. No backend, accounts or analytics. Uses Matter.js 0.20.0 (see Matter-LICENSE.txt).
 
@@ -30,3 +30,9 @@ In Free Build tap Wood to select a material for new pieces. Select a piece and t
 Fixed joints keep a rigid relative pose. Hinges pivot at the midpoint or at a wheel axle. Ropes allow 12% slack. Breakable joints open when their anchors separate under strain. Build restores all joints. Try the rolling cart under Impact in Physics Lab.
 
 Refresh checks the public GitHub main commit, downloads the app files from the deployed site without the browser HTTP cache and verifies their Git blob IDs before switching offline caches. If Pages is behind or GitHub is unavailable, retry later. Refresh leaves local saves, badges and drafts alone.
+
+## Discover and Learn
+
+Open Learning Center to compare two settings in each of ten mini experiments. Run both, answer Archie's question and collect discoveries. These simplified illustrations are independent of your construction. Progress stays on your device.
+
+Export project downloads the current build as an editable .little-architect.json file. You can also export saved projects from My Creations. Import project validates a file and adds a new gallery copy without overwriting your draft. Transfer includes geometry, materials and joints, excluding achievements and personal progress. Limits are 1,000 pieces, 3,000 connections, 2 MB and coordinates up to 100,000 units from the origin.

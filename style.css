@@ -411,3 +411,71 @@ body.testing #controls {
 #tray button {
   min-width: 0;
 }
+.archie {
+  display: block;
+  width: 72px;
+  height: 72px;
+  flex: none;
+  margin: auto;
+  background: url(archie.webp) 0 0/200% 200%;
+  border-radius: 50%;
+}
+.archie.surprised {
+  background-position: 100% 0;
+}
+.archie.encouraging {
+  background-position: 0 100%;
+}
+.archie.celebrating {
+  background-position: 100% 100%;
+}
+.intro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.demo {
+  width: 100%;
+  min-width: 0;
+  border-radius: 16px;
+}
+#panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+.feedback {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #1a5363;
+}
+.topic {
+  text-align: left;
+}
+input[type="file"] {
+  padding: 10px;
+}
+#hint .archie {
+  width: 42px;
+  height: 42px;
+}
+@media (max-height: 500px) {
+  #hint .archie {
+    width: 28px;
+    height: 28px;
+  }
+}
+@media (max-width: 360px) {
+  .intro {
+    font-size: 13px;
+  }
+  .intro .archie {
+    width: 56px;
+    height: 56px;
+  }
+  .experiments button {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

@@ -245,6 +245,21 @@ function ui(message) {
   taskUI(message);
   labUI();
   constructionUI();
+  const portrait = $("hint").firstElementChild;
+  const mood = engine
+    ? "surprised"
+    : message
+      ? "encouraging"
+      : lesson || challenge >= 0
+        ? "thinking"
+        : "";
+  if (mood) portrait.replaceWith(archie(mood));
+  else if (portrait.tagName !== "IMG") {
+    const img = new Image();
+    img.src = "icon-192.png";
+    img.alt = "Archie";
+    portrait.replaceWith(img);
+  }
   draw();
 }
 let audio;
@@ -756,6 +771,7 @@ async function gallery() {
     row.append(img, name);
     panel.append(row);
     button("Open", () => replace(p), row);
+    button("Export", () => exportBuild(p), row);
     button(
       "Duplicate",
       async () => {
@@ -790,7 +806,10 @@ function menu() {
   if (challenge >= 0) return challenges();
   if (lesson) return library();
   dialog("Little Architect");
-  panel.append("Free Build  ·  v1.4");
+  panel.append("Free Build  ·  v1.5");
+  button("Learning Center", center);
+  button("Import project", importBuild);
+  button("Export project", () => exportBuild(project));
   button("Advanced Construction", workshop);
   button("Physics Lab", () => configureLab());
   button("Challenge Yourself", challenges);
@@ -838,6 +857,7 @@ function welcome() {
     "Tap Test to turn on gravity. Tap Build to get all your pieces back.";
   panel.append(p);
   button("Let’s build", () => modal.close()).className = "primary";
+  button("Learning Center", center);
   button("Challenge Yourself", challenges);
   button("Learn with Archie", library);
   button("Start with an empty field", () =>
@@ -1021,6 +1041,7 @@ function attempt(t, pos) {
   stars.className = "award";
   stars.textContent = "★ ★ ★";
   panel.prepend(stars);
+  panel.prepend(archie("celebrating"));
   panel.append(lesson.lesson);
   const count = lessons.filter((l) => records[l.name]?.done).length;
   panel.append(

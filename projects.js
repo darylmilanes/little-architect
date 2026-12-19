@@ -1,0 +1,127 @@
+"use strict";
+function portable(data) {
+  const check = (ok) => {
+    if (!ok) throw Error("Please select a valid Little Architect project.");
+  };
+  check(
+    data?.app === "Little Architect" &&
+      data.version === 1 &&
+      typeof data.name === "string" &&
+      Array.isArray(data.parts),
+  );
+  if (data.parts.length > 1000)
+    throw Error("Transfer supports up to 1,000 pieces.");
+  const pairs = new Set();
+  let items = data.parts.map((p, i) => {
+    check(
+      p &&
+        Number.isInteger(p.t) &&
+        shapes[p.t] &&
+        [p.x, p.y, p.a].every(
+          (n) => Number.isFinite(n) && Math.abs(n) <= 100000,
+        ),
+    );
+    let q = { t: p.t, x: p.x, y: p.y, a: p.a };
+    if (p.mat !== undefined) {
+      check(typeof p.mat === "string" && Object.hasOwn(materials, p.mat));
+      q.mat = p.mat;
+    }
+    if (p.links !== undefined) {
+      check(Array.isArray(p.links));
+      q.links = p.links.map((e) => {
+        check(
+          e &&
+            Number.isInteger(e.j) &&
+            e.j >= 0 &&
+            e.j < data.parts.length &&
+            i !== e.j &&
+            ["Fixed", "Hinge", "Rope", "Breakable"].includes(e.kind),
+        );
+        let key = [i, e.j].sort().join("-");
+        check(!pairs.has(key) && pairs.size < 3000);
+        pairs.add(key);
+        return { kind: e.kind, j: e.j };
+      });
+    }
+    return q;
+  });
+  return {
+    name: data.name.trim().slice(0, 100) || "Imported build",
+    parts: items,
+  };
+}
+function exportBuild(p) {
+  try {
+    let data = {
+      app: "Little Architect",
+      version: 1,
+      name: p.name,
+      parts: p.parts,
+    };
+    portable(data);
+    let a = document.createElement("a");
+    a.download =
+      (p.name.replace(/[^a-zA-Z0-9_-]+/g, "-") || "build") +
+      ".little-architect.json";
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(data)], { type: "application/json" }),
+    );
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  } catch (e) {
+    dialog("Cannot export");
+    panel.append(e.message);
+  }
+}
+function importBuild() {
+  dialog("Import project");
+  panel.append(
+    "Choose a .little-architect.json file. It will be saved as a new copy in My Creations.",
+  );
+  let input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".json,application/json";
+  input.setAttribute("aria-label", "Choose a project");
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    try {
+      if (file.size > 2000000) throw Error("Choose a file smaller than 2 MB.");
+      let p = portable(JSON.parse(await file.text()));
+      if (!input.isConnected || !modal.open) return;
+      dialog("Import this build?");
+      let title = document.createElement("b");
+      title.textContent = p.name;
+      title.style.overflowWrap = "anywhere";
+      panel.append(
+        title,
+        p.parts.length +
+          " pieces · " +
+          p.parts.reduce((n, q) => n + (q.links?.length || 0), 0) +
+          " connections",
+      );
+      let saveCopy = button("Save a copy", async () => {
+        saveCopy.disabled = true;
+        p.id = Date.now();
+        if (await store("add", p)) {
+          dialog("Saved in My Creations");
+          panel.append("Your current build is unchanged.");
+          button("Open imported build", () => replace(p));
+          button("Keep building", () => modal.close());
+        }
+      });
+      saveCopy.className = "primary";
+    } catch (e) {
+      dialog("Cannot import");
+      panel.append(
+        e instanceof SyntaxError
+          ? "This file does not contain valid project data."
+          : e.message,
+      );
+      button("Choose another file", importBuild);
+    }
+  };
+  panel.append(input);
+}
